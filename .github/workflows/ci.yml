@@ -40,23 +40,13 @@ jobs:
         run: |
           for f in examples/*.yaml examples/*.json; do
             echo "--- $f"
-            python -c "
-import sys
-from loadsim.config import load_file
-cfg = load_file(sys.argv[1])
-print('  ok', cfg['scenario_id'], len(cfg['tasks']), 'task(s)')
-" "$f"
+            python -c "import sys; from loadsim.config import load_file; cfg = load_file(sys.argv[1]); print('  ok', cfg['scenario_id'], len(cfg['tasks']), 'task(s)')" "$f"
           done
 
       - name: Capability self-check
         run: |
-          python -c "
-from loadsim import cnfont, reportcfg
-from loadsim.jobs import JobManager
-print('cjk glyphs :', cnfont.count())
-print('sections   :', len(reportcfg.SECTION_KEYS))
-print('lanes      :', JobManager({'workers': 1, 'compare_workers': 1}).lane_status())
-"
+          python -c "from loadsim import cnfont, reportcfg; print('cjk glyphs :', cnfont.count()); print('sections   :', len(reportcfg.SECTION_KEYS))"
+          python -c "from loadsim.jobs import JobManager; print('lanes      :', JobManager({'workers': 1, 'compare_workers': 1}).lane_status())"
 
   package:
     name: build sdist-like tarball
