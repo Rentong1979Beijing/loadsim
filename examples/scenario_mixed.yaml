@@ -1,0 +1,83 @@
+# loadsim 场景示例：工作日 09:00-18:00 运行计算 + 内存 + IO 混合负载
+# 三类任务各自按"每秒业务单元数"开环注入，总量是叠加的、互不干扰
+# 校验：loadsim validate -f scenario_mixed.yaml
+scenario_id: srv-perf-001
+name: "业务负载模拟示例（工作日混合负载）"
+timezone: Asia/Shanghai
+host_id: server-01
+sample_interval_sec: 1
+control_interval_sec: 5
+aggregate_interval_sec: 60
+retention_days: 30
+
+safety:
+  max_cpu_percent: 90
+  max_memory_mib: 0
+  allow_remote_network: false
+
+export:
+  formats: [csv, xlsx, docx]
+  auto_export: false
+
+schedule:
+  mode: recurring_weekly
+  days: [Mon, Tue, Wed, Thu, Fri]
+  start_time: "09:00"
+  end_time: "18:00"
+  cross_midnight: false
+  tick_sec: 30
+
+tasks:
+  - task_id: cpu-1
+    type: compute
+    enabled: true
+    target:
+      unit_rate: 4
+      ramp_sec: 300
+      workers: 0
+      threads: 2
+      max_in_flight: 64
+      request_timeout_ms: 60000
+      mode: mixed
+    work_unit:
+      unit_ops: 1000000
+    control:
+      period_sec: 5
+      tolerance: 10
+
+  - task_id: mem-1
+    type: memory
+    enabled: true
+    target:
+      unit_rate: 4
+      ramp_sec: 300
+      workers: 1
+      concurrency: 2
+      block_kib: 64
+      max_in_flight: 16
+    work_unit:
+      unit_bytes: 209715200
+    control:
+      period_sec: 5
+      tolerance: 10
+
+  - task_id: io-1
+    type: io
+    enabled: true
+    target:
+      unit_rate: 10
+      ramp_sec: 300
+      directory: /data/loadsim-test
+      block_kib: 4
+      concurrency: 4
+      workers: 1
+      pattern: random
+      read_write_ratio: "0:100"
+      file_size_mib: 1024
+    work_unit:
+      unit_ops: 1000
+    safety:
+      cleanup: true
+    control:
+      period_sec: 5
+      tolerance: 10

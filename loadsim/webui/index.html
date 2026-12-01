@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>loadsim · 服务器业务负载模拟与性能记录测试</title>
+<link rel="stylesheet" href="/style.css"/>
+</head>
+<body>
+<!-- 启动兜底提示：前端脚本未能运行时保持可见，避免出现整页白屏 -->
+<div id="boot-fallback" class="boot-fallback">
+  <div class="boot-card">
+    <h2>正在加载控制台…</h2>
+    <p>若该提示长时间不消失，说明当前浏览器无法运行本页面的前端脚本（常见于 IE、360/QQ 浏览器的“兼容模式”或内核过旧）。</p>
+    <p>请改用 Chrome 80+、Edge 80+、Firefox 78+，或在 360 等浏览器中切换到“极速模式”后重新打开。</p>
+    <p class="boot-tip">服务状态可先用命令行验证：<code>curl -I http://&lt;服务器IP&gt;:8088/</code>，返回 <code>200 OK</code> 说明服务与网络均正常。</p>
+  </div>
+</div>
+<noscript>
+  <div class="boot-fallback boot-error">
+    <div class="boot-card">
+      <h2>浏览器已禁用 JavaScript</h2>
+      <p>本控制台需要启用 JavaScript 才能使用，请在浏览器设置中开启后刷新页面。</p>
+    </div>
+  </div>
+</noscript>
+<!-- 登录视图 -->
+<div id="login-view" class="login-wrap hidden">
+  <div class="login-card">
+    <div class="login-brand">
+      <span class="logo">LS</span>
+      <div>
+        <h1>服务器业务负载模拟与性能记录测试</h1>
+        <p>loadsim <span id="login-ver">-</span> · 局域网远程控制台</p>
+      </div>
+    </div>
+    <form id="login-form" autocomplete="on">
+      <label for="login-user">用户名</label>
+      <input id="login-user" name="username" type="text" autocomplete="username" placeholder="admin"/>
+      <label for="login-pass">登录口令</label>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" placeholder="请输入登录口令"/>
+      <p class="login-error" id="login-error"></p>
+      <div class="tls-tip hidden" id="login-tls-tip">
+        <strong>当前为 HTTP 连接</strong>，浏览器会提示“连接不安全”并可能拦截口令提交。
+        建议先<a id="login-tls-cert" href="/loadsim.crt">下载并安装服务器证书</a>，再改用
+        <a id="login-tls-link" href="#">HTTPS 地址</a>访问；仅临时使用可直接继续登录。
+      </div>
+      <button class="btn primary block" type="submit" id="login-btn">登 录</button>
+    </form>
+    <p class="login-tip" id="login-tip">首次部署的账号与口令见服务器 <code>/etc/loadsim/admin-password</code>。</p>
+  </div>
+</div>
+
+<!-- 主应用 -->
+<div id="app-view" class="app hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">LS</span>
+      <div class="brand-text">
+        <h1>服务器业务负载模拟与性能记录测试</h1>
+        <p class="sub"><span id="host-name">-</span> · loadsim <span id="app-ver">-</span> · <span id="host-arch">-</span> · <span id="host-cores">-</span> 核</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill"><span class="dot" id="health-dot"></span><span id="health-text">连接中…</span></span>
+      <span class="pill user-pill" id="user-pill">未登录</span>
+      <button class="btn ghost small" id="btn-logout">退出</button>
+    </div>
+  </header>
+
+  <div class="role-banner hidden" id="role-banner">
+    当前账号为<b>只读</b>（viewer）：可以查看画面、曲线与已有报告，但不能启停负载、修改配置或生成报告。
+    如需操作，请联系管理员在“系统与访问 → 用户管理”里调整角色。
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">概览</button>
+    <button class="tab" data-tab="control">运行控制 / 测试向导</button>
+    <button class="tab" data-tab="reports">记录与报告</button>
+    <button class="tab" data-tab="system">系统与访问</button>
+  </nav>
+
+  <main>
+    <!-- 概览 -->
+    <section class="tab-page" id="page-overview">
+      <div class="metrics-head">
+        <h2>资源使用情况</h2>
+        <span class="seg-range" id="m-range">
+          <button type="button" class="active" data-range="1h">1 小时</button>
+          <button type="button" data-range="12h">12 小时</button>
+          <button type="button" data-range="24h">24 小时</button>
+          <button type="button" data-range="1w">1 周</button>
+          <button type="button" data-range="1m">1 月</button>
+          <button type="button" data-range="custom">自定义</button>
+        </span>
+        <span class="custom-range hidden" id="m-custom-box">
+          <label>起 <input type="datetime-local" id="m-hist-start" step="60"/></label>
+          <label>止 <input type="datetime-local" id="m-hist-end" step="60"/></label>
+          <button type="button" class="btn small primary" id="m-hist-apply">应用</button>
+          <button type="button" class="btn small ghost" id="m-hist-clear">清除</button>
+        </span>
+        <span class="hint" id="m-range-hint">默认显示近 1 小时的平均值（下方小字为当前实时值）</span>
+      </div>
+      <div class="metrics">
+        <div class="metric-card"><span class="metric-label">CPU 利用率</span><strong id="m-cpu">-</strong><span class="metric-sub" id="m-cpu-sub">系统整体</span><div class="bar"><i id="bar-cpu"></i></div></div>
+        <div class="metric-card"><span class="metric-label">内存占用</span><strong id="m-mem">-</strong><span class="metric-sub" id="m-mem-sub">-</span><div class="bar"><i id="bar-mem"></i></div></div>
+        <div class="metric-card"><span class="metric-label">磁盘读写</span><strong id="m-disk">-</strong><span class="metric-sub" id="m-disk-sub">-</span><div class="bar"><i id="bar-disk"></i></div></div>
+        <div class="metric-card"><span class="metric-label">网络吞吐</span><strong id="m-net">-</strong><span class="metric-sub" id="m-net-sub">-</span><div class="bar"><i id="bar-net"></i></div></div>
+        <div class="metric-card"><span class="metric-label">系统负载</span><strong id="m-load">-</strong><span class="metric-sub">1 分钟均值（实时）</span></div>
+        <div class="metric-card"><span class="metric-label">系统时间</span><strong id="m-clock">-</strong><span class="metric-sub" id="m-clock-sub">被测设备本地时间</span></div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head"><h2>资源占用归属</h2>
+          <span class="hint" id="own-hint">把全机利用率拆成“本测试软件模拟负载”与“其他程序”两部分，两部分之和即全机利用率</span>
+        </div>
+        <div class="table-wrap"><table id="own-table"><thead><tr>
+          <th>资源</th><th>本测试软件模拟负载</th><th>其他程序</th><th>全机合计</th><th>模拟负载占比</th>
+        </tr></thead><tbody></tbody></table></div>
+        <p class="hint">
+          <b>统计口径</b>：CPU 按“本软件进程树（主进程 + 全部工作进程）的 CPU 时间 ÷ 全机 CPU 时间”拆分，与概览曲线同一分母；
+          内存按本软件进程树的常驻内存（PSS，含全部工作进程）占全机已用内存拆分；
+          磁盘按本软件实际落盘读写量占全机读写量的比例分摊磁盘繁忙时间；网络按各负载任务自报的实测吞吐 ÷ 网卡带宽计算。
+          <b>“其他程序”包含本机其它业务进程、系统进程，以及虚拟化宿主机的 CPU 抢占（steal）与 IO 等待</b>——
+          因此当全机 CPU 明显高于“模拟负载”占用时，先看这里再判断是不是负载配错。
+          表格上半部分为所选时间段的均值，括号内为当前实时值。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>服务器基本配置</h2>
+          <span class="hint" id="hw-hint">处理器 / 内存容量 / 存储容量 / 网络带宽 / 操作系统</span>
+        </div>
+        <div class="hw-grid" id="hw-info">加载中…</div>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>当前运行</h2><span class="hint" id="current-hint"></span></div>
+          <div id="current-run" class="current-run empty">暂无运行中的测试</div>
+          <div class="row actions" id="quick-actions" hidden>
+            <button class="btn" data-act="pause">暂停</button>
+            <button class="btn" data-act="resume">恢复</button>
+            <button class="btn danger" data-act="stop">停止</button>
+            <button class="btn ghost" id="btn-goto-control">查看详情</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>快速开始</h2><span class="hint">场景库或最近 10 次运行任务，选中后一键创建并启动</span></div>
+          <div class="form-row">
+            <select id="quick-scenario"><option value="">加载场景中…</option></select>
+            <input id="quick-note" placeholder="本次测试备注（可空）"/>
+            <button class="btn primary" id="btn-quick-start">创建并启动</button>
+          </div>
+          <p class="hint" id="quick-hint">下拉框仅列出服务器场景库与最近 10 次运行的测试任务；其余配置请在“运行控制 / 测试向导”中新建。</p>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head"><h2>最近运行记录</h2><span class="hint">显示最近 12 条</span></div>
+        <div class="table-wrap"><table id="recent-table"><thead><tr>
+          <th>运行 ID</th><th>测试任务名称</th><th>状态</th><th>创建时间</th><th>备注</th><th></th>
+        </tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>资源利用率实时曲线</h2>
+          <div class="row">
+            <select id="res-pick" title="选择要显示的曲线">
+              <option value="all">全部资源（同图对比）</option>
+              <option value="load">仅模拟负载占用（四项）</option>
+              <option value="other">仅其他程序占用（四项）</option>
+              <option value="cpu">仅 CPU（全机）</option>
+              <option value="cpu_load">仅模拟负载 CPU</option>
+              <option value="memory">仅内存（全机）</option>
+              <option value="memory_load">仅模拟负载内存</option>
+              <option value="disk">仅磁盘（全机）</option>
+              <option value="disk_load">仅模拟负载磁盘</option>
+              <option value="network">仅网络（全机）</option>
+              <option value="network_load">仅模拟负载网络</option>
+            </select>
+            <span class="seg-range" id="res-range">
+              <button type="button" class="active" data-range="realtime">实时（5 分钟）</button>
+              <button type="button" data-range="1h">1 小时</button>
+              <button type="button" data-range="12h">12 小时</button>
+              <button type="button" data-range="1d">1 天</button>
+              <button type="button" data-range="1w">1 周</button>
+              <button type="button" data-range="30d">30 天</button>
+            </span>
+            <span class="hint" id="res-hint"></span>
+          </div>
+        </div>
+        <p class="hint">纵坐标为<b>各类资源的实时利用率（%）</b>：CPU 利用率＝CPU 繁忙比例；内存利用率＝已用内存 / 总内存；
+          磁盘利用率＝磁盘繁忙比例；网络利用率＝收发吞吐 / 网卡带宽。默认四条曲线同图对比，也可在上方下拉框里
+          <b>只看某一类资源</b>，或选择<b>“仅模拟负载占用”“仅其他程序占用”</b>，把“本测试软件自己用掉的资源”
+          与“别的程序用掉的资源”分开画——两者之和即全机利用率。<br/>
+          <b>时间粒度与聚合口径</b>：默认“实时”展示<b>过去 5 分钟</b>的曲线，横坐标刻度为<b>秒</b>；选 1 小时按<b>每分钟</b>取均值、
+          选 1 天按<b>每 5 分钟</b>取均值、选 1 周按<b>每小时</b>取均值，横坐标刻度随之变为<b>分钟 / 小时</b>。
+          后端每秒采集一次原始指标，入库前先做 <b>3 秒滑动平均</b>；前端展示时<b>实时曲线再按“最近 3 秒”归并一次</b>（取窗口均值），
+          曲线为<b>平滑面积折线</b>，双重抹平单次采样的毛刺。
+          <b>鼠标移到曲线上可查看该点各资源的利用率。</b></p>
+        <canvas id="res-chart" width="1200" height="320"></canvas>
+        <div class="chart-scroll">
+          <button type="button" class="btn small pager-btn" id="res-prev" title="按一个周期往前翻">‹ 上一周期</button>
+          <input type="range" id="res-scroll" min="0" max="0" value="0" step="1" disabled>
+          <button type="button" class="btn small pager-btn" id="res-next" title="按一个周期往后翻">下一周期 ›</button>
+          <span class="hint" id="res-scroll-hint">当前窗口：最近一个周期</span>
+        </div>
+      </section>
+    </section>
+
+    <!-- 运行控制 / 测试向导（合并页面） -->
+    <section class="tab-page hidden" id="page-control">
+      <section class="panel">
+        <div class="panel-head"><h2>运行实例</h2>
+          <div class="row">
+            <select id="run-select"><option value="">（暂无测试任务）</option></select>
+            <button class="btn small" id="btn-refresh">刷新</button>
+            <button class="btn small" id="btn-run-config" title="查看本次测试任务的完整配置与循环设置">配置详情</button>
+            <button class="btn small danger" id="btn-run-delete">删除</button>
+          </div>
+        </div>
+        <div class="run-meta" id="run-meta">请选择一个测试任务</div>
+        <div class="row actions">
+          <button class="btn" data-act="start">开始</button>
+          <button class="btn" data-act="pause">暂停</button>
+          <button class="btn" data-act="resume">恢复</button>
+          <button class="btn danger" data-act="stop">停止</button>
+          <span class="hint" id="act-hint"></span>
+        </div>
+        <div class="stat-row" id="run-stats"></div>
+
+        <div class="stat-group">
+          <div class="stat-group-head">
+            <h3>单位时间完成单元数量（按业务类型）</h3>
+            <span class="seg-range" id="uc-range">
+              <button type="button" data-range="5m">5 分钟</button>
+              <button type="button" data-range="1h" class="active">1 小时</button>
+              <button type="button" data-range="12h">12 小时</button>
+              <button type="button" data-range="24h">24 小时</button>
+              <button type="button" data-range="1w">1 周</button>
+              <button type="button" data-range="custom">自定义</button>
+            </span>
+            <span class="custom-range hidden" id="uc-custom-box">
+              <label>起 <input type="datetime-local" id="uc-hist-start" step="60"/></label>
+              <label>止 <input type="datetime-local" id="uc-hist-end" step="60"/></label>
+              <button type="button" class="btn small primary" id="uc-hist-apply">应用</button>
+              <button type="button" class="btn small ghost" id="uc-hist-clear">清除</button>
+            </span>
+            <span class="hint" id="uc-hint">该时间段内被测试服务器完成的各类型负载单元数，精确到个</span>
+          </div>
+          <div class="stat-row compact" id="uc-stats"></div>
+        </div>
+
+        <div class="stat-group">
+          <div class="stat-group-head">
+            <h3>实时吞吐（按业务类型）</h3>
+            <span class="hint" id="rate-hint">最近 6 秒内实际完成的单元数 ÷ 6 秒</span>
+          </div>
+          <div class="stat-row compact" id="rate-stats"></div>
+        </div>
+
+        <div class="stat-group">
+          <div class="stat-group-head">
+            <h3>当前加载速度（按业务类型）</h3>
+            <span class="hint" id="load-rate-hint">当前生效时段设定的业务单元投放速率（个/秒）；网络 1 个/秒 = 2000 次 HTTP 请求/秒</span>
+          </div>
+          <div class="stat-row compact" id="load-rate-stats"></div>
+        </div>
+
+        <div class="unit-desc" id="unit-desc"></div>
+        <p class="hint stat-explain">
+          <b>业务单元</b>：一次完整的业务处理，按<b>固定业务量</b>计量——计算型＝100 万次模乘累加（整数 + 浮点混合，含防优化内存写回），
+          内存型＝对 100 MiB 连续内存块执行 8 次完整顺序读写遍历（读写合计约 1.6 GiB 访存量），IO 型＝40000 次 4 KiB 随机写操作（共 156 MiB），
+          网络型＝完成 2000 次完整 HTTP GET 请求（每次请求 8 KiB、响应 32 KiB，合计约 78 MiB，Keep-Alive 复用连接）；服务端按同样口径，每完整应答 2000 次请求记为一个单元。
+          四类单元的量值都做过标定，单个单元的完成耗时处于同一量级（约 0.3 ~ 1.5 秒），因此不同类型之间可以直接横向比较。
+        </p>
+        <p class="hint stat-explain">
+          <b>单位时间完成单元数量</b>：所选时间窗内，被测试服务器<b>真正完成</b>的各类型业务单元个数（整数，精确到个），
+          口径是“完成时刻落在窗口内”。窗口可选 <b>5 分钟 / 1 小时 / 12 小时 / 24 小时 / 1 周 / 自定义</b>；
+          运行中的任务以<b>当前时刻</b>为窗口右端，已停止的任务以<b>停止时刻</b>为右端（否则回看历史任务会全是 0）。
+          计数来自服务端按 5 分钟预聚合的单元计数缓存，千万条业务单元也是毫秒级；首次查看某次历史任务时会先做一次汇总，
+          页面提示“正在统计”，之后切换窗口即刻出数。自定义时段精确到分钟，超出任务运行时段的空白部分按 0 计。
+          <b>实时吞吐</b>：最近 6 秒内实际完成的业务单元数 ÷ 6 秒（不足 6 秒按启动时长折算），反映“真正跑完”的速度；
+          它小于界面设定的加载速度，说明单元在排队或执行不及（超时/丢弃也会导致差额）。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>实时曲线</h2>
+          <div class="row">
+            <span class="seg-range" id="chart-range">
+              <button type="button" class="active" data-range="realtime">实时（5 分钟）</button>
+              <button type="button" data-range="1h">1 小时</button>
+              <button type="button" data-range="12h">12 小时</button>
+              <button type="button" data-range="1d">1 天</button>
+              <button type="button" data-range="1w">1 周</button>
+              <button type="button" data-range="30d">30 天</button>
+              <button type="button" data-range="all">全程</button>
+            </span>
+            <select id="res-select" title="选择资源类型"></select>
+            <select id="task-select" title="选择负载任务（仅“业务单元”资源类型下可用）"></select>
+            <select id="metric-select" title="选择指标（随资源类型联动）"></select>
+            <select id="freq-view" title="主频显示方式" class="hidden">
+              <option value="avg">均值（逐秒）</option>
+              <option value="cores">全部核心（MHz）</option>
+              <option value="norm">全部核心归一化（%）</option>
+            </select>
+            <span class="hint" id="chart-hint"></span>
+          </div>
+        </div>
+        <canvas id="chart" width="1200" height="380"></canvas>
+        <div class="chart-scroll">
+          <button type="button" class="btn small pager-btn" id="chart-prev" title="按一个周期往前翻">‹ 上一周期</button>
+          <input type="range" id="chart-scroll" min="0" max="0" value="0" step="1" disabled>
+          <button type="button" class="btn small pager-btn" id="chart-next" title="按一个周期往后翻">下一周期 ›</button>
+          <span class="hint" id="chart-scroll-hint">当前窗口：最近一个周期</span>
+        </div>
+        <p class="hint">左侧下拉框选<b>资源类型</b>（CPU / 内存 / 磁盘 / 网络 / 业务单元），右侧的<b>指标类型会随资源类型联动</b>：
+          选 CPU 时只列出 CPU 相关指标（利用率、繁忙比例、<b>CPU 运行主频</b>、模拟负载 / 其他程序 CPU 占用），
+          选内存时只列出内存指标，不会出现“资源选 CPU 却能选网络带宽”的情况。
+          各类资源的默认指标是<b>利用率</b>，可切换到同类资源的其它指标（如磁盘的 IOPS / 读写带宽、网络的接收 / 发送吞吐等）；
+          选到<b>CPU 运行主频</b>时右侧会多出“主频显示方式”下拉框：<b>均值（逐秒）/ 全部核心 / 全部核心归一化</b>，
+          逐核曲线每 5 秒一点，归一化以<b>标称主频为 100%</b>（睿频高于 100%、降频低于 100%）；
+          曲线标题旁会给出<b>主频数据来源</b>与标称值，若该机内核只上报恒定值，会明确提示“曲线不代表实时频率”。
+          选“业务单元”时可查看各负载任务的吞吐、平均耗时、延迟、成功率等业务指标。
+          曲线固定显示所选粒度的<b>一个完整周期</b>（实时 5 分钟 / 1 小时 / 1 天 / 1 周），时间轴刻度单位与该粒度一致
+          （实时按<b>秒</b>，1 小时按<b>分钟</b>，1 天 / 1 周按<b>小时</b>）；后端在同一个聚合桶内先求均值再下发，
+          连续型指标（CPU / 内存 / 网络流量等）统一用<b>平滑面积折线</b>展示。用下方的 ‹ › 或滑块可按“一个周期”向前/向后翻看历史曲线。鼠标移到曲线上可查看该点的实时值（不绘制目标曲线）。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>多时间段对比</h2><span class="hint">先选一次测试任务，再指定这次任务内需要对比的时间段，确定后即时比较各时间段的业务单元性能表现</span></div>
+        <div class="row">
+          <span class="hint">对比对象</span>
+          <select id="seg-run" title="选择要对比的测试任务（运行实例）"></select>
+          <span class="hint" id="seg-run-meta">对比范围限定在该任务的实际运行时段内</span>
+        </div>
+        <div id="seg-ranges"></div>
+        <div class="row actions">
+          <button class="btn small" id="btn-seg-add">+ 添加时间段</button>
+          <button class="btn primary" id="btn-seg-compare">开始对比</button>
+          <button class="btn small ghost hidden" id="btn-seg-cancel">停止对比</button>
+          <span class="hint" id="seg-hint">时间段均取自所选的这次测试任务；对比结果按时间段展示业务单元数、平均耗时、P95、吞吐与成功率。</span>
+        </div>
+        <div class="job-line hidden" id="seg-progress">
+          <div class="job-bar"><i></i></div>
+          <span class="hint" id="seg-progress-text"></span>
+        </div>
+        <div class="table-wrap"><table id="seg-table"><thead><tr>
+          <th>时间段</th><th>起止时间</th><th>单元数</th><th>平均耗时</th><th>P95 耗时</th><th>吞吐(个/s)</th><th>成功率(%)</th>
+        </tr></thead><tbody></tbody></table></div>
+      </section>
+    </section>
+
+    <!-- 可视化测试向导 -->
+    <section class="tab-page hidden" id="page-wizard">
+      <section class="panel">
+        <div class="panel-head"><h2>可视化测试配置向导</h2><span class="hint">选择业务类型与各生效时段的业务单元加载速度（个/秒），设定调度；“创建”只生成测试任务并加入任务库，选中后点“启动”才执行</span></div>
+        <div class="wizard">
+          <fieldset class="wz-step">
+            <legend>1 · 基本信息与任务来源</legend>
+            <div class="form-row">
+              <label class="wz-field">配置来源
+                <select id="wz-source-mode">
+                  <option value="new">新建测试任务</option>
+                  <option value="copy">复制已有任务（另存为新任务）</option>
+                  <option value="overwrite">覆盖已有任务</option>
+                </select>
+              </label>
+              <label class="wz-field" id="wz-source-wrap" hidden>已有任务
+                <select id="wz-source-target"><option value="">（请选择）</option></select>
+              </label>
+            </div>
+            <div class="form-row">
+              <input id="wz-name" placeholder="测试名称，如 基线压测-混合负载"/>
+              <input id="wz-note" placeholder="备注（可空）"/>
+            </div>
+            <p class="hint" id="wz-source-hint">默认新建任务；选择“复制已有任务”可载入既有配置修改后另存为新任务，选择“覆盖已有任务”会更新所选场景库场景并创建运行。</p>
+          </fieldset>
+
+          <fieldset class="wz-step">
+            <legend>2 · 业务类型（可单选或混合）</legend>
+            <div class="wz-loadtypes" id="wz-loadtypes">
+              <label class="wz-lt"><input type="checkbox" data-lt="compute"/><span>计算（CPU）</span></label>
+              <label class="wz-lt"><input type="checkbox" data-lt="memory"/><span>内存</span></label>
+              <label class="wz-lt"><input type="checkbox" data-lt="io"/><span>IO（磁盘）</span></label>
+              <label class="wz-lt"><input type="checkbox" data-lt="network"/><span>网络</span></label>
+            </div>
+            <p class="hint"><b>业务单元定义（固定业务量）：</b>计算＝100 万次模乘累加（整数 + 浮点混合，含防优化内存写回，可按分片摊到多核）；内存＝对 100 MiB 连续内存块执行 8 次完整顺序读写遍历（读写合计约 1.6 GiB 访存量）；IO＝40000 次 4 KiB 随机写操作（共 156 MiB）；网络＝完成 2000 次完整 HTTP GET 请求（请求 8 KiB、响应 32 KiB，Keep-Alive 复用连接，合计约 78 MiB）。负载按<b>开环固定速率</b>注入，控制量是每秒投放的负载量：计算 / 内存 / IO 按<b>业务单元个/秒</b>填写（整数），网络同样按<b>业务单元个/秒</b>填写（整数，1 个网络业务单元＝2000 次 HTTP 请求，即 1 个/秒 ≈ 2000 请求/秒）。各类型的加载速度在下一步按生效时段分别填写，页面会给出低 / 中 / 高三档建议值。软件会<b>自动发现并使用服务器全部的 CPU 核、内存、磁盘与网卡</b>，把负载尽量平均地分散到所有资源上。至少选择一个类型。</p>
+          </fieldset>
+
+          <fieldset class="wz-step">
+            <legend>3 · 业务单元加载速度参考值</legend>
+            <p class="hint" id="wz-util-hint">不按“设备平均利用率”换算，而是在下方每个生效时段直接填写<b>各类型业务单元的加载速度（个/秒）</b>。
+              档位按该类型“自身容量”的百分比折算：<b>低负载 10%~20%</b>、<b>中负载 20%~50%</b>、<b>高负载 50%~80%</b>。
+              计算型是 CPU 密集型业务，混合加载时内存 / IO / 网络业务同样会占用 CPU（memcpy、系统调用、协议栈与报文拷贝），
+              因此下表计算型建议值已按其它类型的预估 CPU 占用做等量扣减，保证真实负载强度与所选档位基本一致。</p>
+            <div id="wz-guide" class="wz-guide"></div>
+          </fieldset>
+
+          <fieldset class="wz-step">
+            <legend>4 · 调度与执行时间</legend>
+            <div id="wz-windows"></div>
+            <div class="row actions">
+              <button class="btn small" type="button" id="btn-wz-add-window">+ 添加生效时间段</button>
+            </div>
+            <p class="hint" id="wz-windows-hint"></p>
+          </fieldset>
+
+          <div class="row actions">
+            <button class="btn" id="btn-wz-preview">预览配置</button>
+            <button class="btn" id="btn-wz-create">创建</button>
+            <button class="btn primary" id="btn-wz-start">启动</button>
+            <span class="hint" id="wz-hint"></span>
+          </div>
+
+          <div class="wz-preview hidden" id="wz-preview">
+            <h3>配置预览</h3>
+            <div id="wz-computation" class="wz-computation"></div>
+            <div id="wz-windows-preview" class="wz-windows-preview"></div>
+            <div id="wz-warnings" class="wz-msg warn hidden"></div>
+            <div id="wz-errors" class="wz-msg err hidden"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- 记录与报告 -->
+    <section class="tab-page hidden" id="page-reports">
+      <section class="panel">
+        <div class="panel-head"><h2>运行记录</h2><span class="hint">选择一条记录查看统计、导出与事件</span></div>
+        <div class="row">
+          <select id="report-run"><option value="">（暂无运行）</option></select>
+          <button class="btn small" id="btn-report-refresh">刷新</button>
+        </div>
+        <div class="stat-row" id="report-stats"></div>
+      </section>
+
+      <section class="panel" id="panel-report-tpl">
+        <div class="panel-head"><h2>报告模版</h2><span class="hint">勾选需要的章节，按“单位时间”或自定义时段生成 DOCX 报告</span></div>
+        <div class="tpl-grid" id="tpl-sections">
+          <label class="tpl-item"><input type="checkbox" data-sec="hardware" checked/>
+            <span><b>本服务器主要配置情况</b><em>处理器 / 内存 / 存储 / 网络 / 操作系统</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="config" checked/>
+            <span><b>本次模拟负载的配置详情</b><em>任务速率、进程线程、业务单元、生效时段与过渡</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="periods" checked/>
+            <span><b>分时段业务表现</b><em>按单位时间逐段给出平均完成耗时、实时吞吐、加载速度与 CPU 主频曲线</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="freq_stats" checked/>
+            <span><b>CPU 主频变化统计分析</b><em>主频均值 / 最低 / 最高 / 分位值 / 满频与低频占比 / 逐核与趋势</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="freq_corr" checked/>
+            <span><b>耗时与主频关联性分析</b><em>相关系数、每 +100 MHz 的耗时变化、主频分档对比与散点拟合</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="curves_live" checked/>
+            <span><b>实时曲线（运行控制页）</b><em>全部系统指标与业务单元指标；全区间汇总 + 逐段统计表与曲线（标明每段起止时刻）</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="curves_res" checked/>
+            <span><b>资源利用率曲线（概览页）</b><em>CPU / 内存 / 磁盘 / 网络使用强度与均值、峰值；全区间汇总 + 逐段“资源 × 口径”表与曲线</em></span></label>
+          <label class="tpl-item"><input type="checkbox" data-sec="overhead" checked/>
+            <span><b>附录：测试软件自身开销</b><em>采集进程 CPU / 内存、单批采样写入耗时、每秒入库行数、库体积与日增</em></span></label>
+        </div>
+        <div class="form-row tpl-opts">
+          <label class="wz-field" title="分时段业务表现、实时曲线、资源利用率三章共用这一粒度">单位时间
+            <select id="tpl-period">
+              <option value="1h">1 小时</option>
+              <option value="12h">12 小时</option>
+              <option value="24h">24 小时</option>
+              <option value="1w">1 周</option>
+            </select>
+          </label>
+          <label class="wz-field">统计起始 <input type="datetime-local" id="tpl-start" step="60"/></label>
+          <label class="wz-field">统计结束 <input type="datetime-local" id="tpl-end" step="60"/></label>
+          <label class="chk"><input type="checkbox" id="tpl-freq-percore"/> 主频曲线显示每个核</label>
+          <label class="chk"><input type="checkbox" id="tpl-freq-norm"/> 主频归一化（%）</label>
+          <button class="btn primary" id="btn-report-docx">生成报告</button>
+          <button class="btn ghost" id="btn-tpl-default">全选并恢复默认</button>
+          <span class="hint" id="tpl-hint">留空起止时间表示按本次测试任务的实际起止统计；报告内时刻统一按该任务实例的时间标准标注；图表文字与正文同为中文</span>
+        </div>
+        <details class="tpl-extra" id="tpl-extra">
+          <summary>封面与自定义文本（存为默认模版，下次生成报告自动带上）</summary>
+          <div class="form-row tpl-opts">
+            <label class="wz-field">单位名称 <input type="text" id="tpl-org" maxlength="60"
+              placeholder="如：Example Telecom Co., Ltd."/></label>
+            <label class="wz-field">报告编号 <input type="text" id="tpl-docno" maxlength="40"
+              placeholder="如：LS-2026-011"/></label>
+            <label class="wz-field" title="服务器上的图片绝对路径（PNG），留空表示不放 Logo">封面 Logo
+              <input type="text" id="tpl-logo" maxlength="260" placeholder="/var/lib/loadsim/logo.png"/></label>
+          </div>
+          <div class="form-row tpl-opts">
+            <label class="wz-field">编制 <input type="text" id="tpl-prepared" maxlength="20"/></label>
+            <label class="wz-field">审核 <input type="text" id="tpl-reviewed" maxlength="20"/></label>
+            <label class="wz-field">批准 <input type="text" id="tpl-approved" maxlength="20"/></label>
+          </div>
+          <div class="tpl-blocks">
+            <div class="block-head">
+              <h3>自定义文本块</h3>
+              <span class="hint">最多 8 条；插入位置可选封面后、某章之后或全文末尾</span>
+              <button class="btn small" type="button" id="btn-tpl-block-add">+ 添加文本块</button>
+            </div>
+            <div id="tpl-blocks"></div>
+          </div>
+          <div class="form-row tpl-opts">
+            <button class="btn" type="button" id="btn-tpl-save">保存为默认模版</button>
+            <button class="btn ghost" type="button" id="btn-tpl-reset">恢复出厂模版</button>
+            <span class="hint" id="tpl-extra-hint">模版保存在服务器数据目录，升级不覆盖</span>
+          </div>
+        </details>
+        <div class="job-line hidden" id="tpl-progress">
+          <div class="job-bar"><i></i></div>
+          <span class="hint" id="tpl-progress-text"></span>
+        </div>
+        <div class="job-line hidden" id="tpl-result">
+          <span class="hint" id="tpl-result-text"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>导出与报告</h2><span class="hint">CSV / XLSX / DOCX 可被 Office 直接打开，下载走浏览器登录态</span></div>
+        <div class="row actions">
+          <button class="btn" data-exp="csv">导出 CSV</button>
+          <button class="btn" data-exp="xlsx">导出 XLSX</button>
+          <button class="btn" data-exp="docx">导出 DOCX 报告</button>
+          <span class="hint" id="exp-hint"></span>
+        </div>
+        <div class="job-line hidden" id="exp-progress">
+          <div class="job-bar"><i></i></div>
+          <span class="hint" id="exp-progress-text"></span>
+        </div>
+        <div class="table-wrap"><table id="exp-table"><thead><tr>
+          <th>格式</th><th>状态 / 进度</th><th>创建时间</th><th>大小</th><th>文件</th><th>操作</th>
+        </tr></thead><tbody></tbody></table></div>
+        <p class="hint">排队中（pending）可<b>继续 / 停止 / 删除</b>；执行中（running）可<b>停止 / 删除</b>；
+          已完成可下载或删除；已中断、失败、已停止的任务都可<b>继续</b>重跑。
+          服务重启时未完成的任务会自动标记为“已中断”，不会一直挂在“执行中”。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>事件与操作审计</h2>
+          <div class="row">
+            <span class="hint" id="ev-hint">仅显示最近 10 条（本次运行事件 + 全局操作审计按时间合并）</span>
+            <select id="audit-format">
+              <option value="xlsx">XLSX</option>
+              <option value="csv">CSV</option>
+            </select>
+            <button class="btn small" id="btn-audit-export" title="导出后可查看剩余全部记录">导出审计报告</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="ev-table"><thead><tr>
+          <th>时间</th><th>来源</th><th>类型</th><th>操作者</th><th>详情</th>
+        </tr></thead><tbody></tbody></table></div>
+      </section>
+    </section>
+
+    <!-- 系统与访问 -->
+    <section class="tab-page hidden" id="page-system">
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>服务器信息</h2></div>
+          <div class="kv-table" id="host-info">加载中…</div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>局域网访问</h2><span class="hint">其他计算机用浏览器打开以下地址</span></div>
+          <ul class="url-list" id="access-urls"></ul>
+          <div class="kv-table" id="access-info"></div>
+        </section>
+      </div>
+
+      <section class="panel" id="panel-tls">
+        <div class="panel-head"><h2>HTTPS 安全访问</h2><span class="hint">安装证书后浏览器不再提示“连接不安全”，口令可正常提交</span></div>
+        <div class="kv-table" id="tls-info">加载中…</div>
+        <ol class="hint-list" id="tls-steps"></ol>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>修改登录口令</h2><span class="hint">修改后所有已登录会话将失效</span></div>
+        <div class="form-row">
+          <input id="pwd-old" type="password" placeholder="原口令" autocomplete="current-password"/>
+          <input id="pwd-new" type="password" placeholder="新口令（至少 8 位）" autocomplete="new-password"/>
+          <input id="pwd-new2" type="password" placeholder="再次输入新口令" autocomplete="new-password"/>
+          <button class="btn primary" id="btn-change-pwd">更新口令</button>
+        </div>
+        <p class="hint" id="pwd-hint"></p>
+      </section>
+
+      <section class="panel" id="panel-users">
+        <div class="panel-head"><h2>用户管理</h2><span class="hint">仅管理员可管理登录账号（增加 / 重置口令 / 删除）</span></div>
+        <div class="form-row">
+          <input id="usr-name" placeholder="新用户名（3~32 位字母数字 _.-）"/>
+          <input id="usr-pass" type="password" placeholder="登录口令（至少 8 位）" autocomplete="new-password"/>
+          <select id="usr-role">
+            <option value="operator">操作员 operator</option>
+            <option value="viewer">只读 viewer</option>
+            <option value="admin">管理员 admin</option>
+          </select>
+          <button class="btn primary" id="btn-usr-add">添加用户</button>
+        </div>
+        <p class="hint" id="usr-hint"></p>
+        <div class="table-wrap"><table id="usr-table"><thead><tr>
+          <th>用户名</th><th>角色</th><th>操作</th>
+        </tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>数据存储</h2></div>
+        <div class="kv-table" id="storage-info">加载中…</div>
+      </section>
+    </section>
+  </main>
+  <div class="modal-mask hidden" id="cfg-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="cfg-modal-title">配置详情</h3>
+        <button class="modal-x" id="cfg-modal-close" title="关闭">×</button>
+      </div>
+      <div class="modal-body" id="cfg-modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="foot">loadsim · 单机部署 · 浏览器远程控制 · 数据存储于服务器本地 SQLite</footer>
+</div>
+<script src="/compat.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

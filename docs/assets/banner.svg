@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="loadsim — server load simulation and performance recording">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A1020"/>
+      <stop offset="55%" stop-color="#101A2E"/>
+      <stop offset="100%" stop-color="#16233B"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4CC9F0"/>
+      <stop offset="50%" stop-color="#5B8DEF"/>
+      <stop offset="100%" stop-color="#A06BFF"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4CC9F0" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#4CC9F0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="area2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A06BFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A06BFF" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#FFFFFF" fill-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <rect width="1280" height="320" fill="url(#grid)"/>
+  <rect x="700" width="580" height="320" fill="url(#dots)" opacity="0.7"/>
+
+  <!-- decorative glow -->
+  <circle cx="1080" cy="60" r="180" fill="#4CC9F0" opacity="0.06"/>
+  <circle cx="1180" cy="280" r="160" fill="#A06BFF" opacity="0.06"/>
+
+  <!-- left: wordmark -->
+  <g transform="translate(72 96)">
+    <rect x="0" y="-14" width="52" height="6" rx="3" fill="url(#accent)"/>
+    <text x="0" y="46" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="68" font-weight="700" letter-spacing="-2" fill="#F5F8FF">loadsim</text>
+    <text x="2" y="86" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="22" fill="#9FB2CE">Server load simulation &amp; performance recording</text>
+    <text x="2" y="116" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" fill="#6E82A3">compute · memory · IO · network — one run, one report</text>
+  </g>
+
+  <!-- chips -->
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="14" fill="#C8D6EA">
+    <g transform="translate(72 240)">
+      <rect width="150" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="75" y="21" text-anchor="middle" fill="#B9E8FA">zero dependencies</text>
+    </g>
+    <g transform="translate(234 240)">
+      <rect width="176" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="88" y="21" text-anchor="middle" fill="#B9E8FA">x86_64 / aarch64</text>
+    </g>
+    <g transform="translate(422 240)">
+      <rect width="150" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="75" y="21" text-anchor="middle" fill="#C9BEF5">offline install</text>
+    </g>
+    <g transform="translate(584 240)">
+      <rect width="150" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <text x="75" y="21" text-anchor="middle" fill="#C9BEF5">DOCX reports</text>
+    </g>
+  </g>
+
+  <!-- right: chart panel -->
+  <g transform="translate(752 52)">
+    <rect width="456" height="216" rx="14" fill="#0B1424" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.10"/>
+
+    <!-- axes -->
+    <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
+      <line x1="28" y1="40" x2="428" y2="40"/>
+      <line x1="28" y1="88" x2="428" y2="88"/>
+      <line x1="28" y1="136" x2="428" y2="136"/>
+      <line x1="28" y1="184" x2="428" y2="184"/>
+    </g>
+
+    <!-- area under CPU curve -->
+    <path d="M28 148 L52 132 L76 140 L100 108 L124 116 L148 96 L172 104 L196 84 L220 92 L244 76 L268 88 L292 72 L316 80 L340 68 L364 78 L388 64 L412 72 L428 68 L428 184 L28 184 Z"
+          fill="url(#area)"/>
+    <!-- CPU curve -->
+    <path d="M28 148 L52 132 L76 140 L100 108 L124 116 L148 96 L172 104 L196 84 L220 92 L244 76 L268 88 L292 72 L316 80 L340 68 L364 78 L388 64 L412 72 L428 68"
+          fill="none" stroke="#4CC9F0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- other curve -->
+    <path d="M28 172 L52 168 L76 170 L100 160 L124 164 L148 156 L172 160 L196 152 L220 158 L244 150 L268 156 L292 148 L316 154 L340 146 L364 152 L388 144 L412 150 L428 146"
+          fill="none" stroke="#A06BFF" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" opacity="0.85"/>
+
+    <!-- data points -->
+    <g fill="#EAF6FF">
+      <circle cx="100" cy="108" r="2.6"/>
+      <circle cx="196" cy="84" r="2.6"/>
+      <circle cx="292" cy="72" r="2.6"/>
+      <circle cx="388" cy="64" r="2.6"/>
+    </g>
+
+    <!-- legend -->
+    <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="12">
+      <rect x="30" y="18" width="14" height="3" rx="1.5" fill="#4CC9F0"/>
+      <text x="50" y="24" fill="#9FB2CE">simulated load</text>
+      <rect x="150" y="18" width="14" height="3" rx="1.5" fill="#A06BFF"/>
+      <text x="170" y="24" fill="#9FB2CE">everything else</text>
+      <text x="398" y="24" text-anchor="end" fill="#5E7396">live</text>
+    </g>
+
+    <!-- axis labels -->
+    <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="11" fill="#5E7396">
+      <text x="16" y="44" text-anchor="end">100</text>
+      <text x="16" y="92" text-anchor="end">66</text>
+      <text x="16" y="140" text-anchor="end">33</text>
+      <text x="16" y="188" text-anchor="end">0</text>
+      <text x="28" y="204">-1h</text>
+      <text x="228" y="204" text-anchor="middle">-30m</text>
+      <text x="428" y="204" text-anchor="end">now</text>
+    </g>
+  </g>
+</svg>

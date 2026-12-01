@@ -1,0 +1,33 @@
+# 网络型负载（客户端）：每单元 = 1 次完整 HTTP GET（请求 8 KiB、响应 32 KiB）
+# 强制 Keep-Alive 复用连接，避免本地端口耗尽
+# 负载量调节方式：每秒发出的 HTTP 请求数（界面以 100 个为单位）
+# 远端压测需显式确认：safety.allow_remote_network=true 或 target.confirm_remote=true
+scenario_id: srv-net-client
+name: "HTTP 负载客户端（本机服务端）"
+timezone: Asia/Shanghai
+sample_interval_sec: 1
+control_interval_sec: 5
+
+safety:
+  allow_remote_network: false
+
+schedule:
+  mode: always
+
+tasks:
+  - task_id: net-client
+    type: network
+    target:
+      protocol: http
+      role: client
+      remote_host: 127.0.0.1
+      remote_port: 9000
+      unit_rate: 2          # 每秒 2 个业务单元（每个单元 2000 次 HTTP GET，约合 4000 请求/秒）
+      ramp_sec: 300
+      connections: 8        # Keep-Alive 连接数 = 执行线程数
+      request_bytes: 8192
+      response_bytes: 32768
+      max_in_flight: 512
+      request_timeout_ms: 10000
+    work_unit:
+      unit_reqs: 2000

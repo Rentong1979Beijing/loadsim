@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data produced by the daemon
+*.db
+*.db-wal
+*.db-shm
+*.log
+data/
+exports/
+iotest/
+samples/
+backup-*.db
+
+# Build outputs
+*.tar.gz
+*.rpm
+*.whl
+docs/_build/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local secrets
+*.pem
+*.key
+admin-password
+auth.json

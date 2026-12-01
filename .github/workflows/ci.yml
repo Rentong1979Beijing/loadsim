@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests / py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.8", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Syntax and import check
+        run: |
+          python -m compileall -q loadsim tests tools
+          python -c "import loadsim; print('loadsim', loadsim.__version__)"
+
+      - name: Run test suite
+        run: python -m unittest discover -s tests -t . -v
+        timeout-minutes: 30
+
+      - name: Validate every bundled scenario
+        run: |
+          for f in examples/*.yaml examples/*.json; do
+            echo "--- $f"
+            python -c "
+import sys
+from loadsim.config import load_file
+cfg = load_file(sys.argv[1])
+print('  ok', cfg['scenario_id'], len(cfg['tasks']), 'task(s)')
+" "$f"
+          done
+
+      - name: Capability self-check
+        run: |
+          python -c "
+from loadsim import cnfont, reportcfg
+from loadsim.jobs import JobManager
+print('cjk glyphs :', cnfont.count())
+print('sections   :', len(reportcfg.SECTION_KEYS))
+print('lanes      :', JobManager({'workers': 1, 'compare_workers': 1}).lane_status())
+"
+
+  package:
+    name: build sdist-like tarball
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build distribution archive
+        run: ARCH_OVERRIDE=x86_64 OUT_DIR="$RUNNER_TEMP/dist" bash packaging/build_dist.sh
+      - name: Show artifact
+        run: ls -l "$RUNNER_TEMP"/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loadsim-tarball
+          path: ${{ runner.temp }}/dist/*.tar.gz
+          retention-days: 7

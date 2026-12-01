@@ -1,0 +1,45 @@
+# loadsim 服务配置模板（RPM 安装时落到 /etc/loadsim/loadsim.yaml）
+# 手工安装时由 install.sh 按实际路径生成，字段含义见《安装部署说明书》第六章。
+data_dir: /var/lib/loadsim
+log_dir: /var/log/loadsim
+export_dir: /var/lib/loadsim/exports
+log_level: INFO
+retention_days: 30
+
+# ---------------- 并发（1.10.0）----------------
+# 报告（DOCX）与数据导出（CSV / XLSX / JSON）分两条队列，各自的工作线程数 1~4。
+# 默认各 1：单机 SQLite 只有一个写者，盲目加并发只会让两边都变慢；
+# 只有“两个人同时出报告 / 一边出报告一边导明细”时，才建议把 report_workers 调到 2。
+export:
+  report_workers: 1
+  data_workers: 1
+
+# 异步作业（多时间段对比等）分队列：compare_workers 管“对比”，workers 管其余。
+jobs:
+  workers: 1
+  compare_workers: 1
+
+api:
+  # 0.0.0.0 表示监听全部网卡，局域网内计算机可通过浏览器访问
+  host: 0.0.0.0
+  port: 8088
+  # 登录用户名与口令哈希；install.sh / RPM 安装时自动生成，也可用 loadsim passwd 重置
+  username: admin
+  password_hash: ""
+  # 会话有效期（分钟）
+  session_ttl_min: 480
+  # 允许访问的网段，留空表示不限制；示例：["192.168.0.0/16", "10.0.0.0/8"]
+  allowed_networks: []
+  # 脚本 / CLI 访问令牌（可选）
+  token: ""
+  # ---------------- HTTPS ----------------
+  # 浏览器访问 http:// 会提示“连接不安全”并可能拦截口令提交；
+  # 启用 HTTPS 后该提示消失。证书由 `loadsim tls init` 生成（自签名，
+  # SAN 覆盖本机 IP 与主机名），导入“受信任的根证书颁发机构”即不再告警。
+  tls: true
+  tls_port: 8443
+  # 留空表示使用 <data_dir>/tls/server.crt 与 server.key
+  tls_cert: ""
+  tls_key: ""
+  # 纯 HTTP 端口上浏览器请求的处理：browser（仅导航请求跳转，默认）/ always / off
+  tls_redirect: off

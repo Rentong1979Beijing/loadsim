@@ -1,0 +1,36 @@
+# IO 型负载：每单元执行 1000 次 4 KiB 随机写
+# 负载量调节方式：每秒下发多少个 IO 任务单元
+scenario_id: srv-io-001
+name: "IO 型负载测试（4K 随机写）"
+timezone: Asia/Shanghai
+sample_interval_sec: 1
+control_interval_sec: 5
+
+schedule:
+  mode: always
+
+tasks:
+  - task_id: io-rand
+    type: io
+    target:
+      unit_rate: 20         # 每秒 20 个 IO 单元 = 20000 次 4 KiB 随机写
+      ramp_sec: 300
+      directory: /data/loadsim-test
+      block_kib: 4
+      concurrency: 8        # 执行线程数（并发在途 IO）
+      workers: 1
+      pattern: random
+      read_write_ratio: "0:100"
+      fsync_ratio: 0
+      direct_io: true
+      file_size_mib: 2048
+      max_in_flight: 64
+      request_timeout_ms: 30000
+    work_unit:
+      # 业务单元固定量值：1000 次 4 KiB 随机写
+      unit_ops: 1000
+    safety:
+      cleanup: true
+    control:
+      period_sec: 5
+      tolerance: 10

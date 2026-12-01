@@ -1,0 +1,71 @@
+name: Bug report
+description: Something measured wrong, crashed, or refused to start.
+title: "[bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: run `loadsim doctor --json` and check
+        [docs/operations.md](../blob/main/docs/operations.md) troubleshooting table.
+        For security issues, do **not** open an issue — see [SECURITY.md](../blob/main/SECURITY.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: loadsim version
+      description: Output of `loadsim --version`
+      placeholder: "1.10.0"
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Distribution, version, kernel, Python, architecture
+      placeholder: "Kylin V10 SP3 / 5.10.0 / Python 3.9 / aarch64 (Kunpeng 920)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor output
+      description: Paste `loadsim doctor --json`
+      render: json
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened
+      description: Include the exact error code and message. Attach a screenshot if it is a UI issue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The scenario file (redact IPs and hostnames), the command or the UI path.
+      render: yaml
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: "`journalctl -u loadsimd -n 100` or `/var/log/loadsim/loadsim-error.log`"
+      render: shell
+    validations:
+      required: false

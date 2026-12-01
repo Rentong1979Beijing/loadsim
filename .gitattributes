@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.md   text eol=lf
+
+*.png  binary
+*.jpg  binary
+*.docx binary
+*.pdf  binary
+*.db   binary

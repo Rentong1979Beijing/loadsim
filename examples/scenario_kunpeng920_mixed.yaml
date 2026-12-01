@@ -1,0 +1,100 @@
+# loadsim 场景示例：华为鲲鹏 920（aarch64）单机混合负载
+#
+# 适用机型：鲲鹏 920 64 核 / 256 GiB / 4 NUMA 节点 / 独立数据盘挂载于 /data
+# 校验：loadsim validate -f scenario_kunpeng920_mixed.yaml
+# 运行：loadsim run -f scenario_kunpeng920_mixed.yaml --wait
+#
+# 负载模型：开环固定速率（每秒业务单元数），设备慢只会积压/延迟升高/超时，
+# 不会降低下发速率，因此能真实反映固定压力下的处理能力。
+scenario_id: kunpeng920-mixed-001
+name: "鲲鹏 920 平台业务负载模拟（工作日混合负载）"
+timezone: Asia/Shanghai
+host_id: kunpeng-920-01
+sample_interval_sec: 1
+control_interval_sec: 5
+aggregate_interval_sec: 60
+retention_days: 30
+
+platform:
+  profile: kunpeng920      # auto / kunpeng920 / generic_aarch64 / generic_x86_64
+  numa_policy: auto        # auto：多 NUMA 且未满配时按节点分散绑核
+  auto_calibration: true
+
+safety:
+  max_cpu_percent: 90
+  max_memory_mib: 0
+  allow_remote_network: false
+
+export:
+  formats: [csv, xlsx, docx]
+  auto_export: false
+
+schedule:
+  mode: recurring_weekly
+  days: [Mon, Tue, Wed, Thu, Fri]
+  start_time: "09:00"
+  end_time: "18:00"
+  cross_midnight: false
+  tick_sec: 30
+
+tasks:
+  - task_id: cpu-1
+    type: compute
+    target:
+      unit_rate: 80               # 每秒 80 个计算单元（每单元 100 万次模乘累加）
+      ramp_sec: 300
+      workers: 48                 # 48 个工作进程，NUMA 感知按 4 节点轮转绑核
+      threads: 1
+      shards: 0                   # 单进程时可按核数摊开单个单元；多进程时自动为 1
+      max_in_flight: 256
+      request_timeout_ms: 60000
+      mode: mixed
+      numa_aware: auto            # auto / on / off
+    work_unit:
+      unit_ops: 1000000
+    control:
+      period_sec: 5
+      tolerance: 10
+      settle_sec: 60
+
+  - task_id: mem-1
+    type: memory
+    target:
+      unit_rate: 32               # 每秒 32 个遍历任务（约 6.4 GB/s 访存）
+      ramp_sec: 300
+      workers: 1
+      concurrency: 8              # 8 个执行线程 × 100 MiB 工作区
+      block_kib: 128              # 64 KiB 页的整数倍
+      max_in_flight: 32
+      request_timeout_ms: 30000
+    work_unit:
+      unit_bytes: 209715200
+    safety:
+      max_memory_mib: 2048
+    control:
+      period_sec: 5
+      tolerance: 10
+      settle_sec: 60
+
+  - task_id: io-1
+    type: io
+    target:
+      unit_rate: 40               # 每秒 40 个 IO 单元 = 40000 次 4 KiB 随机写
+      ramp_sec: 300
+      directory: /data/loadsim/iotest
+      block_kib: 4
+      concurrency: 8
+      workers: 1
+      pattern: random
+      read_write_ratio: "0:100"
+      fsync_ratio: 0
+      direct_io: true             # 块大小自动按页对齐粒度上调
+      file_size_mib: 4096
+      max_in_flight: 128
+      request_timeout_ms: 30000
+    work_unit:
+      unit_ops: 1000
+    control:
+      period_sec: 5
+      tolerance: 10
+      settle_sec: 60

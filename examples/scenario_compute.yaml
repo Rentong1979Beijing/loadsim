@@ -1,0 +1,35 @@
+# 计算型负载：开环固定速率注入，每 10 ms 按令牌桶下发业务单元
+# 业务单元 = 100 万次模乘累加（整数 + 浮点混合，含防优化写回）
+# 负载量调节方式：每秒投放多少个计算单元
+scenario_id: srv-compute-001
+name: "计算型负载基线测试"
+timezone: Asia/Shanghai
+sample_interval_sec: 1
+control_interval_sec: 5
+aggregate_interval_sec: 60
+
+safety:
+  max_cpu_percent: 95
+
+schedule:
+  mode: always
+
+tasks:
+  - task_id: cpu-baseline
+    type: compute
+    target:
+      unit_rate: 4          # 每秒投放 4 个计算单元（开环硬指标，不因设备慢而降速）
+      ramp_sec: 300         # 5 分钟平滑爬坡到目标速率
+      workers: 0            # 0 = 按处理器核数启动工作进程
+      threads: 1            # 每个进程的执行线程数
+      shards: 0             # 单元内分片数，0=自动（单进程时按核数摊开单个单元）
+      max_in_flight: 64     # 在途硬上限，超过即记为 DROPPED（防 OOM）
+      request_timeout_ms: 60000
+      mode: mixed
+    work_unit:
+      # 业务单元固定量值：100 万次模乘累加（一般无需修改）
+      unit_ops: 1000000
+    control:
+      period_sec: 5
+      tolerance: 10
+      settle_sec: 60

@@ -1,0 +1,27 @@
+[Unit]
+Description=loadsim 服务器业务负载模拟与性能记录测试服务
+Documentation=file:/usr/share/doc/loadsim/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=loadsim
+Group=loadsim
+ExecStart=/usr/bin/loadsimd --config /etc/loadsim/loadsim.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillMode=mixed
+LimitNOFILE=65536
+LimitNPROC=65536
+# 负载模拟需要把 CPU 跑满，这里不限制 CPU/内存配额
+CPUAccounting=true
+MemoryAccounting=true
+IOAccounting=true
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

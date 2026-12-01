@@ -1,0 +1,24 @@
+# 内存型负载：每单元对 100 MiB 连续内存块做 1 次完整顺序读写遍历
+# 负载量调节方式：每秒发起多少个遍历任务
+scenario_id: srv-mem-001
+name: "内存型负载测试（100 MiB 顺序遍历）"
+timezone: Asia/Shanghai
+sample_interval_sec: 1
+control_interval_sec: 5
+
+schedule:
+  mode: always
+
+tasks:
+  - task_id: mem-1
+    type: memory
+    target:
+      unit_rate: 8          # 每秒 8 个遍历任务（约 1.6 GB/s 访存）
+      ramp_sec: 300
+      workers: 1
+      concurrency: 2        # 执行线程数 = 并发遍历数，每个线程 100 MiB 工作区
+      block_kib: 64
+      max_in_flight: 16
+      request_timeout_ms: 30000
+    work_unit:
+      unit_bytes: 209715200 # 100 MiB 块 × 1 遍 × 读写各一遍

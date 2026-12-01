@@ -1,0 +1,50 @@
+name: Feature request
+description: A workload type, metric, report section or workflow you are missing.
+title: "[feat] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        loadsim stays dependency-free and conservative about changing what a metric means.
+        A request that needs a third-party runtime dependency will usually be declined — please
+        describe the measurement problem rather than the implementation.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to measure or produce?
+      description: The acceptance question, not the code change.
+      placeholder: |
+        We need to prove that a firmware update did not change 4K random write latency
+        under a fixed 30k IOPS offered load, and attach that comparison to an acceptance report.
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today instead?
+      description: Existing flags, other tools, manual steps. This tells us how much the gap costs.
+    validations:
+      required: false
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: Config field, CLI flag, API endpoint or report section you would expect.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This can work with the Python standard library only
+          required: false
+        - label: This should work offline / in an air-gapped network
+          required: false
+        - label: I am willing to submit a pull request
+          required: false

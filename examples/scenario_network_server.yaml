@@ -1,0 +1,24 @@
+# 网络型负载（服务端）：非阻塞 HTTP 应答，收到请求立即回 32 KiB 响应
+# 服务端不设速率（它是被测目标）；与客户端同口径：每完整应答 2000 次请求记为一个业务单元
+scenario_id: srv-net-server
+name: "HTTP 负载服务端"
+timezone: Asia/Shanghai
+sample_interval_sec: 1
+control_interval_sec: 5
+
+schedule:
+  mode: always
+
+tasks:
+  - task_id: net-server
+    type: network
+    target:
+      protocol: http
+      role: server
+      bind_host: 0.0.0.0
+      remote_host: 0.0.0.0
+      remote_port: 9000
+      request_bytes: 8192
+      response_bytes: 32768
+    work_unit:
+      unit_reqs: 2000
