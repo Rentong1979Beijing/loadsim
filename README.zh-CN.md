@@ -6,6 +6,7 @@
 
 **一台服务器、一个零依赖的 Python 工具，产出一份能拿去评审的性能报告。**
 
+[![CI](https://github.com/Rentong1979Beijing/loadsim/actions/workflows/ci.yml/badge.svg)](https://github.com/Rentong1979Beijing/loadsim/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 [![Tests](https://img.shields.io/badge/tests-357%20passed-brightgreen.svg)](tests/)

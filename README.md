@@ -7,6 +7,7 @@
 **Server load simulation and performance recording, in one zero-dependency Python tool.**
 Point it at a bare-metal server, get a defensible report out.
 
+[![CI](https://github.com/Rentong1979Beijing/loadsim/actions/workflows/ci.yml/badge.svg)](https://github.com/Rentong1979Beijing/loadsim/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 [![Tests](https://img.shields.io/badge/tests-357%20passed-brightgreen.svg)](tests/)
