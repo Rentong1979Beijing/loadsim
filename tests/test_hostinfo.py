@@ -115,8 +115,8 @@ class HostInfoEnumTest(unittest.TestCase):
     def test_list_nics_falls_back_speed_when_unreadable(self):
         with mock.patch.object(
                 hostinfo, "nic_addresses", return_value={"eth0": "10.0.0.1"}):
-            # 不提供 speed 文件 => 回退到 1000 Mbps 保守估计
-            with mock.patch("builtins.open", side_effect=_fake_open({})):
+            # 任何 speed 文件都读不到（宿主机上不存在，或权限不足）=> 回退到 1000 Mbps 保守估计
+            with mock.patch("builtins.open", side_effect=OSError(2, "No such file or directory")):
                 nics = hostinfo.list_nics()
         self.assertEqual(nics[0]["speed_mbps"], 1000.0)
 

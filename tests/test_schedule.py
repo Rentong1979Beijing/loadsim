@@ -45,6 +45,7 @@ class ScheduleTest(unittest.TestCase):
 
     def test_weekly_inside(self):
         s = Schedule({
+            "timezone": "Asia/Shanghai",
             "mode": "recurring_weekly",
             "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
             "start_time": "09:00", "end_time": "18:00",
@@ -58,6 +59,7 @@ class ScheduleTest(unittest.TestCase):
 
     def test_weekly_cross_midnight(self):
         s = Schedule({
+            "timezone": "Asia/Shanghai",
             "mode": "recurring_weekly",
             "days": ["Mon"],
             "start_time": "22:00", "end_time": "06:00",
@@ -72,6 +74,7 @@ class ScheduleTest(unittest.TestCase):
 
     def test_weekly_next_boundary(self):
         s = Schedule({
+            "timezone": "Asia/Shanghai",
             "mode": "recurring_weekly",
             "days": ["Mon"],
             "start_time": "09:00", "end_time": "18:00",
