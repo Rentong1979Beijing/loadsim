@@ -9,7 +9,8 @@ description = "Server load simulation and performance recording: compute, memory
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "Apache-2.0" }
-authors = [{ name = "The loadsim Authors" }]
+authors = [{ name = "Rentong (任彤)", email = "rentong_1979@126.com" }]
+maintainers = [{ name = "Rentong (任彤)", email = "rentong_1979@126.com" }]
 keywords = [
     "load-testing", "benchmark", "performance", "stress-test", "capacity-planning",
     "server", "acceptance-testing", "aarch64", "kunpeng", "profiling", "sqlite",

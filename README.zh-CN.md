@@ -298,7 +298,7 @@ python3 tools/make_cnfont.py                      # 重新生成汉字点阵子�
 
 ## 许可
 
-Apache License 2.0，见 [LICENSE](LICENSE)。
+Apache License 2.0，见 [LICENSE](LICENSE)。版权所有 © 2026 任彤（Rentong）。
 
 <div align="center">
 <sub>为隔离网、混合架构的服务器验收测试而写。</sub>

@@ -297,7 +297,7 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURI
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](LICENSE). Copyright © 2026 Rentong (任彤).
 
 <div align="center">
 <sub>Built for acceptance testing on air-gapped, mixed-architecture server fleets.</sub>
