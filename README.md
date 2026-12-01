@@ -91,7 +91,7 @@ Requirements: Linux (RHEL/CentOS 7.6+, openEuler, Kylin V10, Ubuntu 18.04+, Debi
 Nothing else — no pip, no compiler, no runtime dependency outside the standard library.
 
 ```bash
-git clone https://github.com/USERNAME/loadsim.git
+git clone https://github.com/Rentong1979Beijing/loadsim.git
 cd loadsim
 sudo ./install.sh                  # listens on 0.0.0.0:8088, generates an admin password
 loadsim doctor                     # environment self-check; 0 failures means go

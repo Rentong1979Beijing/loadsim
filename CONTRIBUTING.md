@@ -19,7 +19,7 @@ dependencies and about changing measurement behaviour, so the notes below matter
 ## Development setup
 
 ```bash
-git clone https://github.com/USERNAME/loadsim.git
+git clone https://github.com/Rentong1979Beijing/loadsim.git
 cd loadsim
 python3 -m unittest discover -s tests -q      # no install step needed
 ```

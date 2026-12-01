@@ -40,10 +40,10 @@ dependencies = []
 dev = ["Pillow>=9.0"]
 
 [project.urls]
-Homepage = "https://github.com/USERNAME/loadsim"
-Documentation = "https://github.com/USERNAME/loadsim/tree/main/docs"
-Changelog = "https://github.com/USERNAME/loadsim/blob/main/CHANGELOG.md"
-Issues = "https://github.com/USERNAME/loadsim/issues"
+Homepage = "https://github.com/Rentong1979Beijing/loadsim"
+Documentation = "https://github.com/Rentong1979Beijing/loadsim/tree/main/docs"
+Changelog = "https://github.com/Rentong1979Beijing/loadsim/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Rentong1979Beijing/loadsim/issues"
 
 [project.scripts]
 loadsim = "loadsim.cli:main"

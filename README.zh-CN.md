@@ -96,7 +96,7 @@ loadsim 面向的是那种无聊但高风险场景：一排新到的服务器、
 除此之外**没有任何依赖**——不装 pip、不装编译器、不依赖标准库以外的运行时。
 
 ```bash
-git clone https://github.com/USERNAME/loadsim.git
+git clone https://github.com/Rentong1979Beijing/loadsim.git
 cd loadsim
 sudo ./install.sh                  # 监听 0.0.0.0:8088，自动生成登录口令
 loadsim doctor                     # 环境自检，失败项为 0 即通过
