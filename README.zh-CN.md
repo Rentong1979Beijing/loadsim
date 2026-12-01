@@ -83,6 +83,13 @@ loadsim 面向的是那种无聊但高风险场景：一排新到的服务器、
 
 更多见 [`screenshots/`](screenshots/)。
 
+## 报告里的图长什么样
+
+下面是真实报告里的一个时段——所有标题、图例、坐标轴文字都由进程内的点阵渲染器绘制，而在生成这份
+报告的机器上**没有安装任何字体**：
+
+<img src="docs/assets/report-chart.png" alt="中文报告图表：CPU、主频、内存、磁盘、网络、业务单元速率与耗时" width="720">
+
 ## 快速开始
 
 环境：Linux（RHEL/CentOS 7.6+、openEuler、Kylin V10、Ubuntu 18.04+、Debian 10+），Python 3.8+，安装需 root。

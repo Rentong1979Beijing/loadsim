@@ -78,6 +78,13 @@ a change window at 2 a.m., and an acceptance document that has to survive review
 
 More in [`screenshots/`](screenshots/).
 
+## What the report looks like
+
+This is one period out of a real report — every label, legend and axis is rendered by the in-process
+bitmap rasteriser, with no font installed on the machine that produced it:
+
+<img src="docs/assets/report-chart.png" alt="Report chart with Chinese labels: CPU, CPU frequency, memory, disk, network, unit throughput, unit latency" width="720">
+
 ## Quick start
 
 Requirements: Linux (RHEL/CentOS 7.6+, openEuler, Kylin V10, Ubuntu 18.04+, Debian 10+), Python 3.8+, root to install.
